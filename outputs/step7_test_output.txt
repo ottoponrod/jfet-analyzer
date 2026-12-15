@@ -1,0 +1,90 @@
+Step 7 test capture - Lab 05 JFET Analyzer (J1-J6 + unit tests)
+
+$ python run_j_cases.py   # J1-J6: transfer_current / solve_self_bias
+J1 transfer_current(8,-4,0) = 8.0
+J2 transfer_current(8,-4,-4) = 0.0
+J3 transfer_current(8,-4,-2) = 2.0
+J4 IDQ=2.000 VGSQ=-2.000 VD=11.000 VS=2.000 VDSQ=9.000 status=VALID msg=Saturation OK: VDS >= VGS - VP
+  check VGS+ID*RS = 0.0 | VDS-(VGS-VP) = 7.0 | shockley(VGSQ) = 2.0
+J5 IDQ=2.000 VGSQ=-2.000 VD=2.000 VS=2.000 VDSQ=0.000 status=WARNING msg=Model not applicable: VDS < VGS - VP
+  check VGS+ID*RS = 0.0 | VDS-(VGS-VP) = -2.0 | shockley(VGSQ) = 2.0
+J6a transfer_current(8,0,-1) -> ValidationError: VP must be a finite negative value in V
+J6a2 transfer_current(8,4,-1) -> ValidationError: VP must be a finite negative value in V
+J6b transfer_current(8,-4,0.5) -> ValidationError: VGS must be in the range VP <= VGS <= 0
+
+$ python src/cli.py --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4 ...   # J4
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000     8.000
+IDQ (mA): 2.000
+VGSQ (V): -2.000
+VD (V): 11.000
+VS (V): 2.000
+VDSQ (V): 9.000
+status: VALID
+message: Saturation OK: VDS >= VGS - VP
+Plot saved: C:\Users\B6809737\AppData\Local\Temp\opencode\step7-capture\j4.png
+exit code: 0
+
+$ python src/cli.py --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4 ...   # J5
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000     8.000
+IDQ (mA): 2.000
+VGSQ (V): -2.000
+VD (V): 2.000
+VS (V): 2.000
+VDSQ (V): 0.000
+status: WARNING
+message: Model not applicable: VDS < VGS - VP
+Plot saved: C:\Users\B6809737\AppData\Local\Temp\opencode\step7-capture\j5.png
+exit code: 1
+
+$ python src/cli.py --vdd 15 --rd 2 --rs 1 --idss 8 --vp 0 ...   # J6 (VP=0)
+ERROR: VP must be a finite negative value in V
+exit code: 2  |  PNG created: False
+
+$ python -m unittest discover -s tests -v
+test_changing_idss_changes_last_point (test_jfet_model.TestGenerateTransferCurve.test_changing_idss_changes_last_point) ... ok
+test_curve_spans_vp_to_zero_with_bounded_current (test_jfet_model.TestGenerateTransferCurve.test_curve_spans_vp_to_zero_with_bounded_current) ... ok
+test_steps_below_two_is_rejected (test_jfet_model.TestGenerateTransferCurve.test_steps_below_two_is_rejected) ... ok
+test_nan_vgs_is_rejected (test_jfet_model.TestTransferCurrent.test_nan_vgs_is_rejected) ... ok
+test_positive_vgs_is_rejected (test_jfet_model.TestTransferCurrent.test_positive_vgs_is_rejected) ... ok
+test_vgs_at_vp_is_cutoff (test_jfet_model.TestTransferCurrent.test_vgs_at_vp_is_cutoff) ... ok
+test_vgs_below_vp_is_cutoff (test_jfet_model.TestTransferCurrent.test_vgs_below_vp_is_cutoff) ... ok
+test_zero_vgs_returns_idss (test_jfet_model.TestTransferCurrent.test_zero_vgs_returns_idss) ... ok
+test_infinite_vp_is_rejected (test_jfet_model.TestValidateTransferParams.test_infinite_vp_is_rejected) ... ok
+test_nan_idss_is_rejected (test_jfet_model.TestValidateTransferParams.test_nan_idss_is_rejected) ... ok
+test_negative_idss_is_rejected (test_jfet_model.TestValidateTransferParams.test_negative_idss_is_rejected) ... ok
+test_positive_vp_is_rejected (test_jfet_model.TestValidateTransferParams.test_positive_vp_is_rejected) ... ok
+test_zero_idss_is_rejected (test_jfet_model.TestValidateTransferParams.test_zero_idss_is_rejected) ... ok
+test_zero_vp_is_rejected (test_jfet_model.TestValidateTransferParams.test_zero_vp_is_rejected) ... ok
+test_changing_idss_changes_qpoint (test_self_bias.TestSolveSelfBias.test_changing_idss_changes_qpoint) ... ok
+test_invalid_bias_params_are_rejected (test_self_bias.TestSolveSelfBias.test_invalid_bias_params_are_rejected) ... ok
+test_low_vdd_gives_warning_not_success (test_self_bias.TestSolveSelfBias.test_low_vdd_gives_warning_not_success) ... ok
+test_physical_root_and_valid_region (test_self_bias.TestSolveSelfBias.test_physical_root_and_valid_region) ... ok
+test_valid_params_return_unit_labeled_keys (test_self_bias.TestValidateBiasParams.test_valid_params_return_unit_labeled_keys) ... ok
+test_zero_and_nonfinite_params_are_rejected (test_self_bias.TestValidateBiasParams.test_zero_and_nonfinite_params_are_rejected) ... ok
+test_changing_idss_changes_qpoint (test_self_bias_cli.TestSelfBiasCli.test_changing_idss_changes_qpoint) ... ok
+test_low_vdd_returns_warning_not_success (test_self_bias_cli.TestSelfBiasCli.test_low_vdd_returns_warning_not_success) ... ok
+test_negative_rd_returns_error_without_plot (test_self_bias_cli.TestSelfBiasCli.test_negative_rd_returns_error_without_plot) ... ok
+test_step5_command_without_bias_flags_still_works (test_self_bias_cli.TestSelfBiasCli.test_step5_command_without_bias_flags_still_works) ... ok
+test_valid_qpoint_returns_zero_with_labeled_values (test_self_bias_cli.TestSelfBiasCli.test_valid_qpoint_returns_zero_with_labeled_values) ... ok
+test_zero_rs_returns_error_without_plot (test_self_bias_cli.TestSelfBiasCli.test_zero_rs_returns_error_without_plot) ... ok
+test_invalid_line_inputs_are_rejected (test_self_bias_report.TestBuildSelfBiasLine.test_invalid_line_inputs_are_rejected) ... ok
+test_line_stops_at_idss_when_rs_is_small (test_self_bias_report.TestBuildSelfBiasLine.test_line_stops_at_idss_when_rs_is_small) ... ok
+test_line_stops_at_vp_when_idss_current_is_high (test_self_bias_report.TestBuildSelfBiasLine.test_line_stops_at_vp_when_idss_current_is_high) ... ok
+test_valid_result_shows_labeled_values (test_self_bias_report.TestFormatResult.test_valid_result_shows_labeled_values) ... ok
+test_warning_result_does_not_claim_valid (test_self_bias_report.TestFormatResult.test_warning_result_does_not_claim_valid) ... ok
+test_qpoint_and_load_line_change_the_saved_plot (test_self_bias_report.TestPlotOverlays.test_qpoint_and_load_line_change_the_saved_plot) ... ok
+test_invalid_vp_returns_error_without_plot (test_transfer_cli.TestTransferCli.test_invalid_vp_returns_error_without_plot) ... ok
+test_steps_below_two_returns_error_without_plot (test_transfer_cli.TestTransferCli.test_steps_below_two_returns_error_without_plot) ... ok
+test_success_writes_plot_and_prints_labeled_table (test_transfer_cli.TestTransferCli.test_success_writes_plot_and_prints_labeled_table) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.477s
+
+OK
+exit code: 0
