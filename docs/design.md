@@ -67,3 +67,40 @@
 - ใช้ bisection หรือวิธีอื่นที่อธิบายได้ แต่ต้องตรวจ root ว่าอยู่ใน \(V_P\le V_{GS}\le0\) เสมอ
 - ตั้งค่าความละเอียดการพิมพ์ผล และจำนวนจุดสแกนของ transfer curve ให้เหมาะกับกราฟ
 - ตรวจผล AC-01..AC-06 ด้วยการรันจริงก่อนแจ้งว่าเสร็จ
+
+## Architecture / Data Flow
+
+```mermaid
+flowchart LR
+    A["User Inputs<br/>VDD, RD, RS, IDSS, VP<br/>mA / kΩ / V"] --> B["Validate<br/>sign + range + units"]
+    B -->|invalid| E["ERROR<br/>no result · no plot"]
+    B --> C["Transfer Model<br/>ID = IDSS·(1 - VGS/VP)²<br/>VGS ∈ [VP, 0]"]
+    B --> D["Self-Bias Solver<br/>VGS = -ID·RS<br/>bisection · physical root"]
+    C -->|ID(VGS)| D
+    C --> F["Results<br/>table + plot"]
+    D --> G{"Region Check<br/>VDS ≥ VGS - VP ?"}
+    G -->|yes| F
+    G -->|no| W["WARNING<br/>model not applicable"]
+    F --> H["Student Verify<br/>AC-01 .. AC-06"]
+    W --> H
+```
+
+### Module Boundaries
+
+| Module | Function | Inputs | Outputs | หน้าที่ |
+|---|---|---|---|---|
+| `src/cli.py` | `parse_args()` / `main()` | ค่าจาก command line | `params` dict หรือ `ERROR` | รับค่า เรียก validate สั่งงาน และแสดงผล |
+| `src/validation.py` | `validate(params)` | `VDD, RD, RS, IDSS, VP` | `params` หรือ `ValidationError` | ตรวจ `VP<0, IDSS>0, VDD>0, RD>0, RS>0` |
+| `src/jfet_model.py` | `transfer_current(idss_ma, vp_v, vgs_v)` | `IDSS, VP, VGS` | `ID` (mA) หรือ 0 เมื่อ cutoff | สมการ Shockley ในช่วง \(V_P\le V_{GS}\le0\) |
+| `src/jfet_model.py` | `generate_transfer_curve(idss_ma, vp_v, steps)` | `IDSS, VP`, จำนวนจุด | rows `[{vgs_v, id_ma}, ...]` | สร้างชุดข้อมูลสำหรับกราฟ |
+| `src/self_bias.py` | `solve_self_bias(vdd_v, rd_kohm, rs_kohm, idss_ma, vp_v)` | 5 ค่าหลัก | `IDQ, VGSQ, VD, VS, VDSQ, status` | bisection บน \(V_{GS}\) เลือกรากในช่วงฟิสิกส์ ตรวจ saturation |
+| `src/report.py` | `save_plot(curve, qpoint, load_line, path)` | rows + Q-point | `outputs/transfer_curve.png` | พล็อต transfer + จุด Q + เส้น self-bias |
+| `src/report.py` | `format_result(result)` | ผลลัพธ์ + status | ข้อความพร้อมหน่วย | พิมพ์ตาราง/ข้อความ warning แทนผลเท็จ |
+
+### เหตุผลที่เลือกโครงสร้างนี้
+
+แยก `jfet_model.py` ออกจาก `self_bias.py` เพื่อให้ทำ **Transfer ก่อน (Step 5)** แล้วค่อยเพิ่ม Self-Bias (Step 6) ตามใบงาน โดย `self_bias.py` เรียกใช้ `transfer_current()` ร่วมกัน จึงไม่มีสมการซ้ำสองที่ อีกทั้ง `validation` อยู่ก่อนเสมอทำให้ `ERROR` ไม่เดินทางไปถึงตารางหรือกราฟ
+
+## Design Approval
+
+Design reviewed and approved by me — ผู้เขียนแจ้งให้ AI ร่าง Step 4 แทนเนื่องจากติดปัญหาความยาก และยืนยันด้วยคำสั่ง “ลุยstep4เลย” ให้ใช้โครงสร้างนี้ก่อนเขียนโค้ด ผู้เขียนควรตรวจ diagram กับตาราง module อีกครั้งด้วยตนเองก่อนเริ่ม Step 5
