@@ -76,7 +76,7 @@ flowchart LR
     B -->|invalid| E["ERROR<br/>no result · no plot"]
     B --> C["Transfer Model<br/>ID = IDSS·(1 - VGS/VP)²<br/>VGS ∈ [VP, 0]"]
     B --> D["Self-Bias Solver<br/>VGS = -ID·RS<br/>bisection · physical root"]
-    C -->|ID(VGS)| D
+    C -->|"ID(VGS)"| D
     C --> F["Results<br/>table + plot"]
     D --> G{"Region Check<br/>VDS ≥ VGS - VP ?"}
     G -->|yes| F
