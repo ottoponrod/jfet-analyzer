@@ -1,0 +1,74 @@
+﻿$ python src/cli.py --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4 --output outputs/transfer_curve_qpoint.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000     8.000
+IDQ (mA): 2.000
+VGSQ (V): -2.000
+VD (V): 11.000
+VS (V): 2.000
+VDSQ (V): 9.000
+status: VALID
+message: Saturation OK: VDS >= VGS - VP
+Plot saved: outputs\transfer_curve_qpoint.png
+exit code: 0
+
+$ python src/cli.py --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4 --output outputs/transfer_curve_warning.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000     8.000
+IDQ (mA): 2.000
+VGSQ (V): -2.000
+VD (V): 2.000
+VS (V): 2.000
+VDSQ (V): 0.000
+status: WARNING
+message: Model not applicable: VDS < VGS - VP
+Plot saved: outputs\transfer_curve_warning.png
+exit code: 1
+
+$ python src/cli.py --vdd 15 --rd 2 --rs 1 --idss 10 --vp -4 --output outputs/transfer_curve_idss10_qpoint.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000    10.000
+IDQ (mA): 2.147
+VGSQ (V): -2.147
+VD (V): 10.707
+VS (V): 2.147
+VDSQ (V): 8.560
+status: VALID
+message: Saturation OK: VDS >= VGS - VP
+Plot saved: outputs\transfer_curve_idss10_qpoint.png
+exit code: 0
+
+$ python src/cli.py --idss 8 --vp -4 --output outputs/transfer_curve.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000     8.000
+IDQ (mA): 2.000
+VGSQ (V): -2.000
+VD (V): 11.000
+VS (V): 2.000
+VDSQ (V): 9.000
+status: VALID
+message: Saturation OK: VDS >= VGS - VP
+Plot saved: outputs\transfer_curve.png
+exit code: 0
+
+$ python src/cli.py --idss 10 --vp -4 --output outputs/transfer_curve_idss10.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000    10.000
+IDQ (mA): 2.147
+VGSQ (V): -2.147
+VD (V): 10.707
+VS (V): 2.147
+VDSQ (V): 8.560
+status: VALID
+message: Saturation OK: VDS >= VGS - VP
+Plot saved: outputs\transfer_curve_idss10.png
+exit code: 0
