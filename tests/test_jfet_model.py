@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from jfet_model import transfer_current  # noqa: E402
+from jfet_model import generate_transfer_curve, transfer_current  # noqa: E402
 from validation import ValidationError, validate_transfer_params  # noqa: E402
 
 
@@ -37,6 +37,24 @@ class TestValidateTransferParams(unittest.TestCase):
     def test_zero_idss_is_rejected(self):
         with self.assertRaises(ValidationError):
             validate_transfer_params(0.0, -4.0)
+
+
+class TestGenerateTransferCurve(unittest.TestCase):
+    def test_curve_spans_vp_to_zero_with_bounded_current(self):
+        curve = generate_transfer_curve(8.0, -4.0)
+
+        self.assertEqual(len(curve), 41)
+        self.assertEqual(curve[0], {"vgs_v": -4.0, "id_ma": 0.0})
+        self.assertEqual(curve[-1], {"vgs_v": 0.0, "id_ma": 8.0})
+        self.assertTrue(all(0.0 <= row["id_ma"] <= 8.0 for row in curve))
+        self.assertTrue(
+            all(a["vgs_v"] < b["vgs_v"] for a, b in zip(curve, curve[1:]))
+        )
+
+    def test_changing_idss_changes_last_point(self):
+        self.assertAlmostEqual(
+            generate_transfer_curve(10.0, -4.0)[-1]["id_ma"], 10.0, places=6
+        )
 
 
 if __name__ == "__main__":
