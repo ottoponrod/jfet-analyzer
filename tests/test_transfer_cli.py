@@ -47,6 +47,28 @@ class TestTransferCli(unittest.TestCase):
             self.assertFalse(bad.exists())
             self.assertIn("ERROR:", stdout.getvalue())
 
+    def test_steps_below_two_returns_error_without_plot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "steps1.png"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = main(
+                    [
+                        "--idss",
+                        "8",
+                        "--vp",
+                        "-4",
+                        "--steps",
+                        "1",
+                        "--output",
+                        str(bad),
+                    ]
+                )
+
+            self.assertEqual(code, 2)
+            self.assertFalse(bad.exists())
+            self.assertIn("ERROR:", stdout.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

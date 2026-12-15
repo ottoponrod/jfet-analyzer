@@ -20,6 +20,14 @@ class TestTransferCurrent(unittest.TestCase):
     def test_vgs_below_vp_is_cutoff(self):
         self.assertAlmostEqual(transfer_current(8.0, -4.0, -5.0), 0.0, places=6)
 
+    def test_positive_vgs_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            transfer_current(8.0, -4.0, 0.1)
+
+    def test_nan_vgs_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            transfer_current(8.0, -4.0, float("nan"))
+
 
 class TestValidateTransferParams(unittest.TestCase):
     def test_positive_vp_is_rejected(self):
@@ -38,6 +46,14 @@ class TestValidateTransferParams(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validate_transfer_params(0.0, -4.0)
 
+    def test_nan_idss_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_transfer_params(float("nan"), -4.0)
+
+    def test_infinite_vp_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_transfer_params(8.0, float("-inf"))
+
 
 class TestGenerateTransferCurve(unittest.TestCase):
     def test_curve_spans_vp_to_zero_with_bounded_current(self):
@@ -55,6 +71,10 @@ class TestGenerateTransferCurve(unittest.TestCase):
         self.assertAlmostEqual(
             generate_transfer_curve(10.0, -4.0)[-1]["id_ma"], 10.0, places=6
         )
+
+    def test_steps_below_two_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            generate_transfer_curve(8.0, -4.0, steps=1)
 
 
 if __name__ == "__main__":
