@@ -127,6 +127,7 @@ jfet-analyzer/
 │  ├─ ideas.md                ไอเดีย Before AI + AI Review ที่ผู้เขียนยอมรับ
 │  ├─ design.md               ข้อกำหนดการออกแบบ + Mermaid diagram
 │  ├─ design_diagram.mmd      ซอร์สของ diagram
+│  ├─ validation.md           ตารางตรวจผล J1–J6 เทียบสมการด้วยมือ (Step 7)
 │  └─ superpowers/plans/      แผนงาน Step 5 และ Step 6
 ├─ src/
 │  ├─ cli.py                  รับ argument, เรียกทุกโมดูล, คืน exit code
@@ -153,6 +154,8 @@ jfet-analyzer/
 - กราฟแบบ Step 5: `outputs/transfer_curve.png`, `outputs/transfer_curve_idss10.png`
 - ผลการแทนค่าจริงและ exit code ของทุกคำสั่ง: `outputs/step6_cli_output.txt`
   (Step 5 เดิม: `outputs/step5_cli_output.txt`)
+- ตารางตรวจผล J1–J6 (Input → Expected → Observed → PASS/FAIL) พร้อมวิธีคำนวณ Shockley
+  และ Self-Bias ด้วยมือและเหตุผลการเลือกรากฟิสิกส์: `docs/validation.md`
 
 ## ขอบเขตที่งานนี้ไม่ทำ
 
