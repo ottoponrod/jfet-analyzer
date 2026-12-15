@@ -1,0 +1,15 @@
+﻿$ python src/cli.py --idss 8 --vp -4 --output outputs/transfer_curve.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000     8.000
+Plot saved: outputs\transfer_curve.png
+exit code: 0
+
+$ python src/cli.py --idss 10 --vp -4 --output outputs/transfer_curve_idss10.png
+VGS (V)    ID (mA)
+-------------------
+   -4.000     0.000
+    0.000    10.000
+Plot saved: outputs\transfer_curve_idss10.png
+exit code: 0
