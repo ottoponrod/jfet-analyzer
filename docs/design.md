@@ -1,0 +1,69 @@
+# JFET Analyzer — Design Requirements
+
+> หมายเหตุที่มา: ผู้เขียนเขียน `docs/ideas.md` ส่วน `Before AI` ด้วยตนเองแล้ว และยอมรับข้อเสนอใน `AI Review` 7 ข้อ สำหรับ Step 3 นี้ผู้เขียนแจ้งว่าบางส่วนทำด้วยตนเองไม่ได้เพราะยากไป จึงให้ AI ร่างจากส่วนที่ผู้เขียนยอมรับแล้ว **ผู้เขียนต้องตรวจสมการ ค่าตัวเลข และขอบเขตด้วยตนเองก่อนนำไปใช้จริง**
+
+## Problem Statement
+
+นักศึกษาไฟฟ้าปี 2 ที่นึกภาพสมการ JFET ไม่ออก ต้องการโปรแกรม CLI ที่รับพารามิเตอร์ N-channel JFET แบบ self-bias แล้วคำนวณ Q-point ได้ตรวจสอบได้ พร้อมพล็อตกราฟ \(I_D\) (mA) เทียบ \(V_{GS}\) (V) ตั้งแต่ \(V_P\) ถึง 0 โดยแสดงจุด Q และเส้น self-bias บนกราดด้วย ประโยชน์คือเห็นความสัมพันธ์ระหว่าง \(V_{GS}\) กับ \(I_D\) และรู้ทันทีว่าแบบจำลอง saturation ยังใช้ได้หรือไม่ แทนการได้ตัวเลขที่ดูเหมือนถูกแต่ใช้ไม่ได้จริง
+
+## Input / Output Contract
+
+ระบบเลือกใช้หน่วย **mA, kΩ, V** ตลอด (ห้ามผสมกับ SI โดยไม่แปลง)
+
+| รายการ | สัญลักษณ์ | หน่วย | ขอบเขตที่ยอมรับ | หมายเหตุ |
+|---|---|---|---|---|
+| Input | `IDSS` | mA | `> 0` | กระแสที่ \(V_{GS}=0\) |
+| Input | `VP` | V | `< 0` | pinched-off voltage ของ N-channel |
+| Input | `VDD` | V | `> 0` | แหล่งจ่าย |
+| Input | `RD` | kΩ | `> 0` | ตัวต้านทาน drain |
+| Input | `RS` | kΩ | `> 0` | ตัวต้านทาน source |
+| Input (สแกน) | `VGS` | V | \(V_P \le V_{GS} \le 0\) | ใช้สร้าง transfer curve ไม่ใช่ค่าที่ป้อนคู่กับ `ID` |
+| Output | `IDQ` | mA | ผลลัพธ์ | รากที่อยู่ในช่วงฟิสิกส์ |
+| Output | `VGSQ` | V | ผลลัพธ์ | \(=-I_{DQ}R_S\) |
+| Output | `VD` | V | ผลลัพธ์ | \(=V_{DD}-I_{DQ}R_D\) |
+| Output | `VS` | V | ผลลัพธ์ | \(=I_{DQ}R_S\) |
+| Output | `VDSQ` | V | ผลลัพธ์ | \(=V_{DD}-I_{DQ}(R_D+R_S)\) |
+| Output | `status` | — | `VALID` / `WARNING` / `ERROR` | `WARNING` เมื่อโมเดลไม่ครอบคลุม; `ERROR` เมื่อ input ผิด |
+
+**สมการที่ใช้:** \(I_D=I_{DSS}\left(1-\dfrac{V_{GS}}{V_P}\right)^2\) สำหรับ \(V_P\le V_{GS}\le0\); ที่ \(V_{GS}\le V_P\) ให้ \(I_D=0\); self-bias ใช้ \(V_{GS}=-I_DR_S\); ตรวจ saturation ด้วย \(V_{DS}\ge V_{GS}-V_P\)
+
+## Functional Requirements
+
+- **FR-01 (Transfer curve):** รับ `IDSS`, `VP` และช่วง \(V_{GS}\) แล้วสร้างชุดข้อมูล \(I_D(V_{GS})\) ด้วย loop/array ในช่วง \(V_P\le V_{GS}\le0\) **Input:** `IDSS` (mA), `VP` (V) **Output:** ตารางจุด \(V_{GS},I_D\) และกราฟ `ID (mA) vs VGS (V)`
+- **FR-02 (Self-bias Q-point):** รับ `VDD`, `RD`, `RS`, `IDSS`, `VP` แล้วแก้ \(V_{GS}=-I_DR_S\) ร่วมกับ Shockley ด้วย bisection โดยเลือกเฉพาะรากที่ \(V_P\le V_{GS}\le0\) **Input:** 5 ค่าข้างต้น **Output:** `IDQ, VGSQ, VD, VS, VDSQ`
+- **FR-03 (Region check):** จากผล FR-02 ให้ตรวจ \(V_{DS}\ge V_{GS}-V_P\); ถ้าไม่ผ่านให้คืน `WARNING` พร้อมข้อความว่าแบบจำลองไม่ครอบคลุม **Input:** ผลลัพธ์ FR-02 **Output:** `status` และข้อความ
+- **FR-04 (Input validation):** ตรวจสัญญาณและค่าศูนย์ตามตาราง Input; ถ้าผิดให้คืน `ERROR` และ **ไม่แสดงผลคำนวณหรือกราฟ** **Input:** ค่าที่ผู้ใช้ป้อน **Output:** ข้อความ error
+- **FR-05 (Plot):** พล็อต transfer curve พร้อมจุด Q \((V_{GSQ},I_{DQ})\) และเส้น self-bias \(V_{GS}=-I_DR_S\) บันทึกเป็น `outputs/transfer_curve.png` โดยมี label แกนพร้อมหน่วย **Input:** ผล FR-01/FR-02 **Output:** ไฟล์ PNG
+
+## Non-functional Requirements
+
+- **NFR-01 (Units):** ใช้ mA/kΩ/V สอดคล้องทั้งระบบ; ถ้ารับค่า SI ต้องแปลงก่อนคูณ และแสดงหน่วยกำกับทุกผลลัพธ์
+- **NFR-02 (No false success):** ห้ามแสดงผลสำเร็จเมื่อ input ผิดขอบเขต หรือเมื่อ \(V_{DS}<V_{GS}-V_P\); ต้องเป็น `ERROR` หรือ `WARNING` ตามกรณี
+- **NFR-03 (Feasibility):** ใช้ Python 3.13 + matplotlib ที่ติดตั้งไว้เท่านั้น; ไม่เพิ่ม web framework, ngspice หรือ dependency อื่น; เสร็จภายใน 3 ชั่วโมง
+- **NFR-04 (Verifiability):** ผล self-bias ต้องเทียบด้วยมือได้; bisection ให้มีค่าความคลาดเคลื่อนไม่เกิน \(10^{-6}\) mA
+
+## Acceptance Criteria
+
+| # | Input | Expected Behavior |
+|---|---|---|
+| AC-01 | `IDSS=8 mA`, `VP=-4 V`, สแกน `VGS=0` | \(I_D=8.000\) mA (`IDSS`) และ status `VALID` |
+| AC-02 | `IDSS=8 mA`, `VP=-4 V`, สแกน `VGS=-4 V` | \(I_D=0.000\) mA (cutoff boundary) และ status `VALID` |
+| AC-03 | `VDD=15 V`, `RD=2 kΩ`, `RS=1 kΩ`, `IDSS=8 mA`, `VP=-4 V` | \(I_{DQ}=2.000\) mA, \(V_{GSQ}=-2.000\) V, \(V_{DSQ}=9.000\) V, \(9.00\ge2.00\) → `VALID` |
+| AC-04 | เหมือน AC-03 แต่ `VDD=6 V` | \(I_{DQ}=2.000\) mA, \(V_{GSQ}=-2.000\) V, \(V_{DSQ}=0.000\) V; \(0.00<2.00\) → `WARNING` ไม่ใช่ success |
+| AC-05 | `VP=+4 V` หรือ `RS=0 kΩ` หรือ `IDSS=-8 mA` | `ERROR` ทันที ไม่มีตารางผลลัพธ์ ไม่มีกราฟ |
+| AC-06 | เปลี่ยน `IDSS` จาก 8 → 10 mA โดยค่าอื่นเท่าเดิม | กราฟ transfer และจุด Q เปลี่ยนจริง (ไม่ใช่ผลเก่าจาก cache) |
+
+## Out-of-Scope
+
+- Web UI, Flask, Browser/Playwright, Impeccable
+- ngspice/SPICE และ AC analysis
+- MOSFET, P-channel JFET, fixed-bias ด้วย `VGG`/`RG`
+- ลูกศรการเคลื่อนที่ของอิเล็กตรอนในวงจร
+- การเอา mouse ไปชี้ที่อุปกรณ์แล้วโชว์ค่าที่จุดนั้น
+
+## What Is Left to the Builder
+
+- เลือกชื่อฟังก์ชัน/โมดูลจริง และโครงสร้าง CLI ตามที่ Step 4 จะวาด diagram
+- ใช้ bisection หรือวิธีอื่นที่อธิบายได้ แต่ต้องตรวจ root ว่าอยู่ใน \(V_P\le V_{GS}\le0\) เสมอ
+- ตั้งค่าความละเอียดการพิมพ์ผล และจำนวนจุดสแกนของ transfer curve ให้เหมาะกับกราฟ
+- ตรวจผล AC-01..AC-06 ด้วยการรันจริงก่อนแจ้งว่าเสร็จ
