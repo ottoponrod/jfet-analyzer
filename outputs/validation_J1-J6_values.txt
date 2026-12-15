@@ -1,0 +1,11 @@
+Lab 05 JFET Analyzer - Observed values J1-J6 (captured from actual runs)
+Source: docs/validation.md | outputs/step6_cli_output.txt
+
+J1: IDSS=8 mA, VP=-4 V, VGS=0 V -> ID = 8.000 mA  [PASS]
+J2: IDSS=8 mA, VP=-4 V, VGS=VP=-4 V -> ID = 0.000 mA  [PASS]
+J3: IDSS=8 mA, VP=-4 V, VGS=-2 V -> ID = 2.000 mA  [PASS]
+J4: VDD=15 V, RD=2 kOhm, RS=1 kOhm, IDSS=8 mA, VP=-4 V -> IDQ=2.000 mA, VGSQ=-2.000 V, VD=11.000 V, VS=2.000 V, VDSQ=9.000 V, status: VALID, exit 0  [PASS]
+J5: VDD=6 V (others as J4) -> IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=0.000 V, status: WARNING, exit 1  [PASS]
+J6: VP>=0 -> ValidationError: VP must be a finite negative value in V (CLI exit 2, no PNG); VGS>0 -> ValidationError: VGS must be in the range VP <= VGS <= 0  [PASS]
+
+Summary: 6/6 PASS
