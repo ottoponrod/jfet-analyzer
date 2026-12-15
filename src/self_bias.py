@@ -70,6 +70,8 @@ def build_self_bias_line(
     idss_ma: float, vp_v: float, rs_kohm: float
 ) -> list[dict[str, float]]:
     """Return two points for ID = -VGS/RS, clipped at IDSS or VP."""
+    validate_bias_params(1.0, 1.0, rs_kohm)
+    validate_transfer_params(idss_ma, vp_v)
     vgs_end = max(vp_v, -idss_ma * rs_kohm)
     return [
         {"vgs_v": 0.0, "id_ma": 0.0},

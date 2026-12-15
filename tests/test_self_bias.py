@@ -20,8 +20,11 @@ class TestValidateBiasParams(unittest.TestCase):
     def test_zero_and_nonfinite_params_are_rejected(self):
         bad_cases = [
             (0, 2, 1),
+            (-1, 2, 1),
             (15, 0, 1),
+            (15, -1, 1),
             (15, 2, 0),
+            (15, 2, -1),
             (float("inf"), 2, 1),
             (15, 2, float("nan")),
         ]
@@ -59,8 +62,11 @@ class TestSolveSelfBias(unittest.TestCase):
     def test_invalid_bias_params_are_rejected(self):
         bad_cases = [
             (0, 2, 1),
+            (-1, 2, 1),
             (15, 0, 1),
+            (15, -1, 1),
             (15, 2, 0),
+            (15, 2, -1),
             (float("inf"), 2, 1),
             (15, 2, float("nan")),
         ]

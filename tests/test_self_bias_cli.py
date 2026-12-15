@@ -97,6 +97,29 @@ class TestSelfBiasCli(unittest.TestCase):
             self.assertFalse(output.exists())
             self.assertIn("ERROR:", printed)
 
+    def test_negative_rd_returns_error_without_plot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, printed, output = self.run_cli(
+                tmp,
+                "negative.png",
+                [
+                    "--vdd",
+                    "15",
+                    "--rd",
+                    "-1",
+                    "--rs",
+                    "1",
+                    "--idss",
+                    "8",
+                    "--vp",
+                    "-4",
+                ],
+            )
+
+            self.assertEqual(code, 2)
+            self.assertFalse(output.exists())
+            self.assertIn("ERROR:", printed)
+
     def test_step5_command_without_bias_flags_still_works(self):
         with tempfile.TemporaryDirectory() as tmp:
             code, printed, output = self.run_cli(

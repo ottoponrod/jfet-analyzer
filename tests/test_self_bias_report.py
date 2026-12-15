@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 from jfet_model import generate_transfer_curve  # noqa: E402
 from report import format_result, save_transfer_plot  # noqa: E402
 from self_bias import build_self_bias_line, solve_self_bias  # noqa: E402
+from validation import ValidationError  # noqa: E402
 
 
 class TestBuildSelfBiasLine(unittest.TestCase):
@@ -31,6 +32,18 @@ class TestBuildSelfBiasLine(unittest.TestCase):
 
         self.assertAlmostEqual(line[-1]["vgs_v"], -0.8, places=6)
         self.assertAlmostEqual(line[-1]["id_ma"], 8.0, places=6)
+
+    def test_invalid_line_inputs_are_rejected(self):
+        bad_cases = [
+            (8.0, -4.0, 0.0),
+            (8.0, -4.0, -1.0),
+            (8.0, -4.0, float("nan")),
+            (0.0, -4.0, 1.0),
+            (8.0, 4.0, 1.0),
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad), self.assertRaises(ValidationError):
+                build_self_bias_line(*bad)
 
 
 class TestPlotOverlays(unittest.TestCase):
