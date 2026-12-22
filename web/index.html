@@ -2,10 +2,102 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lab 06 · FET Bias &amp; Q-Point Analyzer</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Lab 06 · FET Bias &amp; Q-Point Analyzer</h1>
-  <p>กำลังโหลดหน้าเว็บ…</p>
+  <header class="page-header">
+    <div>
+      <h1>Lab 06 · FET Bias &amp; Q-Point Analyzer</h1>
+      <p class="subtitle">วิเคราะห์ DC Q-point ครบ 3 ตระกูล <strong>JFET / d-MOSFET / e-MOSFET</strong> และ 9 เคส <strong>EE01–EE09</strong></p>
+    </div>
+    <div class="unit-pill">หน่วย: <strong>mA · kΩ · V</strong> <span>(mA·kΩ = V)</span> · K = mA/V²</div>
+  </header>
+
+  <main class="container">
+    <section class="card controls" aria-label="ตัวเลือกเคสและวงจร">
+      <div class="control-row">
+        <label>เคสอ้างอิง
+          <select id="case-select" aria-label="เลือกเคส EE01 ถึง EE09"></select>
+        </label>
+        <label>ตระกูลอุปกรณ์
+          <select id="device-select" aria-label="เลือกตระกูล FET">
+            <option value="jfet">JFET (Shockley)</option>
+            <option value="dmosfet">d-MOSFET (Shockley, VGS ≥ 0 ได้)</option>
+            <option value="emosfet">e-MOSFET (Square-law)</option>
+          </select>
+        </label>
+        <label>วิธีไบอัส
+          <select id="bias-select" aria-label="เลือกวิธีไบอัส">
+            <option value="fixed">Fixed Bias</option>
+            <option value="self">Self-Bias</option>
+            <option value="divider">Voltage-Divider Bias</option>
+            <option value="feedback">Drain-to-Gate Feedback Bias</option>
+          </select>
+        </label>
+        <button id="analyze-btn" type="button" class="primary">คำนวณ Q-Point</button>
+        <button id="reset-btn" type="button" class="secondary">ค่าเริ่มต้นเคส</button>
+      </div>
+      <div class="case-meta">
+        <span id="case-title" class="case-title"></span>
+        <span id="case-hint" class="case-hint"></span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="พารามิเตอร์ไฟฟ้า">
+      <div class="section-head">
+        <h2>พารามิเตอร์ไฟฟ้า (Input ปัจจุบัน)</h2>
+        <span class="muted">แก้ค่าแล้วกดคำนวณ → ทุกผลและกราฟอัปเดตจาก Input นี้เท่านั้น</span>
+      </div>
+      <form id="params-form" class="params-grid"></form>
+      <p id="circuit-note" class="circuit-note"></p>
+    </section>
+
+    <div class="top-grid">
+      <section class="card" aria-label="แผนวงจร">
+        <div class="section-head">
+          <h2>แผนวงจร (Schematic)</h2>
+          <span class="muted">ขา G / D / S และตัวต้านทานที่ใช้จริง</span>
+        </div>
+        <div id="schematic" class="svg-box"></div>
+      </section>
+
+      <section class="card" aria-label="ผลลัพธ์ Q-Point">
+        <div class="section-head">
+          <h2>ผลลัพธ์ DC Q-Point</h2>
+          <span id="status-badge" class="badge badge-idle">รอคำนวณ</span>
+        </div>
+        <div id="q-results" class="q-results">
+          <p class="muted">เลือกเคสแล้วกด <strong>คำนวณ Q-Point</strong></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="charts-grid">
+      <section class="card" aria-label="กราฟ Transfer">
+        <div class="section-head">
+          <h2>กราฟ A · VGS–ID Transfer × Bias Line</h2>
+          <span class="legend"><i class="swatch transfer"></i>Transfer <i class="swatch bias"></i>Bias Line <i class="swatch qdot"></i>Q</span>
+        </div>
+        <div id="chart-transfer" class="svg-box"></div>
+      </section>
+
+      <section class="card" aria-label="กราฟ Drain Load Line">
+        <div class="section-head">
+          <h2>กราฟ B · VDS–ID DC Drain Load Line</h2>
+          <span class="legend"><i class="swatch load"></i>Load Line <i class="swatch qdot"></i>Q</span>
+        </div>
+        <div id="chart-drain" class="svg-box"></div>
+      </section>
+    </div>
+
+    <p class="footer-note">
+      กราฟ A และกราฟ B อยู่คนละระบบพิกัด: เส้น Transfer (Shockley / Square-law) ตัดกับ Bias Line บนแกน <code>VGS–ID</code> เท่านั้น
+      ส่วนแกน <code>VDS–ID</code> ใช้เฉพาะ DC Drain Load Line <code>ID = (VDD − VDS)/(RD + RS)</code> — ไม่นำ Shockley ไปตัดบนแกนนี้ (ER-04)
+    </p>
+  </main>
+
+  <script src="app.js"></script>
 </body>
 </html>
