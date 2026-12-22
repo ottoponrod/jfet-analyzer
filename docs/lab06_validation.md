@@ -92,6 +92,8 @@
 | EE03 `IDSS: 8 → 10 mA` | `(4.127, −1.127, 6.746)` → `(4.359, −1.359, 6.282)` | VALID → VALID | อุปกรณ์ที่นำกระแสได้มากขึ้นที่ `VGS=0` เลื่อนเส้น Shockley ขึ้น จุดตัดกับ Bias Line เคลื่อนไปทาง `ID` สูงขึ้นและ `VGS` ลบมากขึ้นตาม `VGS = 3 − ID`; เมื่อ `ID` เพิ่ม แรงดันตกบน `RD+RS` เพิ่ม → `VDS` ลดลง |
 | EE02 `VDD: 15 → 6 V` | `(2.000, −2.000, 9.000)` → `(2.000, −2.000, 0.000)` | VALID → **WARNING**, `model_valid=false` | Bias Line ของ Self-Bias `VGS = −ID·RS` **ไม่ขึ้นกับ VDD** จุดตัด Transfer จึงยังให้ `ID = 2.000 mA` แต่แรงดันตกบน `RD+RS` คือ `2×(2+1)=6 V` เท่ากับ `VDD` ทำให้ `VDSQ = 0 V` ซึ่งน้อยกว่า `VGSQ − VP = 2.000 V` อย่างมาก อุปกรณ์ไม่ได้อยู่ใน Saturation แต่เข้าสู่โหมด Triode/Ohmic (และแหล่งจ่ายไม่เพียงพอ) สมการ Shockley แบบ Saturation จึง **ใช้ยืนยัน Q นี้ไม่ได้ ห้ามประกาศ VALID** |
 | EE07 `VG: 4 → 1 V` | `(4.000, 4.000, 7.000)` → `(0.000, 1.000, 15.000)` | VALID → **CUTOFF**, `model_valid=true` | เมื่อ `VGS = VG = 1 V ≤ VT = 2 V` ช่องนำกระแส (inversion channel) ไม่เกิดขึ้น อุปกรณ์ปิดสนิท `IDQ = 0` จึงไม่มีแรงดันตกบน `RD` และ `VDSQ = VDD = 15 V`; ใช้สมการ Cutoff ไม่นำ Square-law (หรือ Shockley) มาคำนวณ |
+| EE07 `VT: 2 → 3 V` | `(4.000, 4.000, 7.000)` → `(1.000, 4.000, 13.000)` | VALID → VALID | เพิ่ม `VT` ทำให้ overdrive `VGS − VT` เล็กลง ที่ `VG = 4 V` คงที่ กระแสลดจาก `(4−2)² = 4` เป็น `(4−3)² = 1 mA`; กระแสลด → แรงดันตกบน `RD` ลด → `VDS` เพิ่มเป็น `15 − 1×2 = 13 V` |
+| EE08 `VT: 2 → 1 V` | `(2.000, 4.000, 10.000)` → `(3.056, 3.472, 7.361)` | VALID → VALID | ลด `VT` ทำให้เปิดนำกระแสง่ายขึ้นที่ `VG = 5 V` เดิม กระแสสูงขึ้น → `VS = ID·RS` สูงขึ้น → `VGS = VG − VS` ลดลงเป็น `3.472 V`; `ID` สูงขึ้นจึง `VDS = VDD − ID(RD+RS)` ลดลง |
 
 ### เหตุผลที่ต้องปฏิเสธรากที่สองของสมการกำลังสอง
 
@@ -121,6 +123,22 @@
 - แหล่งความจริงเดียวของสมการคือ `src/fet_model.py` + `src/bias_solver.py` ฝั่ง Python; JS รับ JSON จาก `/api/analyze` มาแสดงผลและวาด SVG เท่านั้น (ไม่คำนวณสมการไฟฟ้าซ้ำ)
 - เลือก `EE01–EE09` / Device / Bias ได้; เปลี่ยน Device หรือ Bias แล้วระบบสลับเคสที่รองรับอัตโนมัติ; ปรับค่าแล้วกด **คำนวณ Q-Point** (หรือ Enter) เรียก API ใหม่ทุกครั้ง; ปุ่ม **ค่าเริ่มต้นเคส** รีเซ็ตกลับ preset
 - Schematic SVG แยกสัญลักษณ์ตามตระกูล: JFET (channel ทึบ + gate arrow เข้าช่อง) · d-MOSFET (gate ฉนวน + channel ทึบ) · e-MOSFET (gate ฉนวน + channel ประ) และแสดงการต่อขา `G/D/S` พร้อม `RD`, `RS`, `VG`, `R1/R2`, `RG` ตามวงจรที่เลือกจริง รวมถึงค่าแรงดันโหนด `VG/VS/VD/VDS/ID` ที่อัปเดตจาก API
+
+---
+
+## ตรวจเทียบกับหน้า 09 / ENGINEERING VALIDATION ของใบงาน
+
+ตรวจซ้ำด้วยการยิง `/api/analyze` จริงทุกเคส (เซิร์ฟเวอร์ `python app.py`):
+
+| การตรวจตามใบงาน | ผล | หลักฐาน |
+|---|---|---|
+| Coverage: EE01–EE09 ใช้งานได้ พร้อมชนิดอุปกรณ์/วงจรไบอัส | **PASS** | ทั้ง 9 เคส HTTP 200, `device`/`bias` ตรงตาราง (JFET fixed/self/divider, d-MOSFET fixed/self/divider, e-MOSFET fixed/divider/feedback) |
+| Equation Consistency: ≥3 ตัวอย่างครบ 3 ตระกูล เทียบ `ID, VGS, VDS` กับสมการ | **PASS** | ER-02 ตัวอย่าง EE03 (JFET), EE06 (d-MOSFET), EE08/EE09 (e-MOSFET); ทุกเคส `ID` ตรง Shockley/Square-law, `VGS` ตรง Bias Relation, `VDS = VDD − ID(RD+RS)` และ `VG − VS = VGS`, `VD − VS = VDS` |
+| Graphical Q-point: Transfer/Bias ตัดกันที่ Q และ Q อยู่บน Drain Load Line | **PASS** | ตรวจตัวเลขทั้ง 9 เคส: `(VGSQ, IDQ)` อยู่บน `bias_line` และ `(VDSQ, IDQ)` อยู่บน `drain_load_line` จริง |
+| Sensitivity: เปลี่ยน `RS`, Gate Voltage หรือ `VT` แล้ว Q เปลี่ยนตาม | **PASS** | ตารางด้านบน: `RS` (EE02), `VG` (EE07), `VT` (EE07/EE08) พร้อมเหตุผลทางอิเล็กทรอนิกส์ |
+| Model Limits: ตัวอย่าง Cutoff หรือ Region ไม่ครอบคลุม พร้อมเหตุผลเตือน | **PASS** | EE07 `VG=1` → `CUTOFF` (`model_valid=true`); EE02 `VDD=6` → `WARNING`, `model_valid=false` เพราะ `VDS < VGS − VP` |
+
+ER-06: เหตุผลทุกข้อในเอกสารนี้อธิบายจากสมการ/วงจร (Bias Line, overdrive, negative feedback, region) ไม่ได้อ้างเพียงว่าโปรแกรมรายงาน PASS
 
 ---
 

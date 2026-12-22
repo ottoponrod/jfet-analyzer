@@ -183,6 +183,30 @@ Lab 06 · FET Bias & Q-Point Analyzer — หลักฐานผล API จร
   curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
   drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
 
+--- EE07 · VT 2→3 V | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE07 device=emosfet bias=fixed
+  Q: IDQ=1.000 mA, VGSQ=4.000 V, VDSQ=13.000 V
+  Nodes: VG=4.000 V, VS=0.000 V, VD=13.000 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  VGS = VG = 4.000 V
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.000 kΩ, VG=4.000 V, VT=3.000 V, K=1.000 mA/V²
+  message: Saturation OK: VDS >= VGS − VT
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=4.000 V, IDQ=1.000 mA) และ VDSQ=13.000 V ≥ VGS − VT=1.000 V (margin=12.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: None
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE08 · VT 2→1 V | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE08 device=emosfet bias=divider
+  Q: IDQ=3.056 mA, VGSQ=3.472 V, VDSQ=7.361 V
+  Nodes: VG=5.000 V, VS=1.528 V, VD=8.889 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  VG = VDD·R2/(R1+R2) = 5.000 V; VGS = VG − ID·RS; ID = (5.000 − VGS)/0.500
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.500 kΩ, R1=200.000 kΩ, R2=100.000 kΩ, VT=1.000 V, K=0.500 mA/V²
+  message: Saturation OK: VDS >= VGS − VT
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=3.472 V, IDQ=3.056 mA) และ VDSQ=7.361 V ≥ VGS − VT=2.472 V (margin=4.889 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=20.944 mA, VGS=-5.472 V | รากนี้ให้ VGS=-5.472 V ≤ VT=1.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 6.0}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
 === ER-02 / ER-03: Input Invalid → HTTP 400 ERROR (ไม่มี Q / ไม่มีกราฟ) ===
 --- JFET VG > 0 | HTTP 400 | status=ERROR | model_valid=None ---
   message: JFET VGS > 0 is outside the N-channel Shockley model
