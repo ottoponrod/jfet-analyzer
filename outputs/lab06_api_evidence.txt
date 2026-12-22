@@ -1,0 +1,203 @@
+Lab 06 · FET Bias & Q-Point Analyzer — หลักฐานผล API จริงจาก http://127.0.0.1:8000
+หน่วย: mA / kΩ / V (mA·kΩ = V); K = mA/V²  |  ทุกผลคำนวณจาก Input ปัจจุบันที่ส่งไปยัง /api/analyze
+
+=== ER-01 / ER-03: ครบ 9 เคส EE01–EE09 (Coverage + ผลจาก Input จริง) ===
+--- EE01 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE01 device=jfet bias=fixed
+  Q: IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=11.000 V
+  Nodes: VG=-2.000 V, VS=0.000 V, VD=11.000 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = VG = -2.000 V
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.000 kΩ, VG=-2.000 V, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-2.000 V, IDQ=2.000 mA) และ VDSQ=11.000 V ≥ VGS − VP=2.000 V (margin=9.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: None
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE02 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE02 device=jfet bias=self
+  Q: IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=9.000 V
+  Nodes: VG=0.000 V, VS=2.000 V, VD=11.000 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = −ID·RS; ID = (0.000 − VGS)/1.000
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=1.000 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-2.000 V, IDQ=2.000 mA) และ VDSQ=9.000 V ≥ VGS − VP=2.000 V (margin=7.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=8.000 mA, VGS=-8.000 V | รากนี้ให้ VGS=-8.000 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 5.0}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE03 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE03 device=jfet bias=divider
+  Q: IDQ=4.127 mA, VGSQ=-1.127 V, VDSQ=6.746 V
+  Nodes: VG=3.000 V, VS=4.127 V, VD=10.873 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VG = VDD·R2/(R1+R2) = 3.000 V; VGS = VG − ID·RS; ID = (3.000 − VGS)/1.000
+  substitution: VDD=15.000 V, RD=1.000 kΩ, RS=1.000 kΩ, R1=400.000 kΩ, R2=100.000 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-1.127 V, IDQ=4.127 mA) และ VDSQ=6.746 V ≥ VGS − VP=2.873 V (margin=3.873 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=11.873 mA, VGS=-8.873 V | รากนี้ให้ VGS=-8.873 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE04 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE04 device=dmosfet bias=fixed
+  Q: IDQ=12.500 mA, VGSQ=1.000 V, VDSQ=8.750 V
+  Nodes: VG=1.000 V, VS=0.000 V, VD=8.750 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = VG = 1.000 V
+  substitution: VDD=15.000 V, RD=0.500 kΩ, RS=0.000 kΩ, VG=1.000 V, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=1.000 V, IDQ=12.500 mA) และ VDSQ=8.750 V ≥ VGS − VP=5.000 V (margin=3.750 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: None
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 30.0}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE05 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE05 device=dmosfet bias=self
+  Q: IDQ=3.441 mA, VGSQ=-1.377 V, VDSQ=11.903 V
+  Nodes: VG=0.000 V, VS=1.377 V, VD=13.279 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = −ID·RS; ID = (0.000 − VGS)/0.400
+  substitution: VDD=15.000 V, RD=0.500 kΩ, RS=0.400 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-1.377 V, IDQ=3.441 mA) และ VDSQ=11.903 V ≥ VGS − VP=2.623 V (margin=9.279 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=29.059 mA, VGS=-11.623 V | รากนี้ให้ VGS=-11.623 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 16.666666666666668}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE06 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE06 device=dmosfet bias=divider
+  Q: IDQ=11.266 mA, VGSQ=0.747 V, VDSQ=7.114 V
+  Nodes: VG=3.000 V, VS=2.253 V, VD=9.367 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VG = VDD·R2/(R1+R2) = 3.000 V; VGS = VG − ID·RS; ID = (3.000 − VGS)/0.200
+  substitution: VDD=15.000 V, RD=0.500 kΩ, RS=0.200 kΩ, R1=400.000 kΩ, R2=100.000 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=0.747 V, IDQ=11.266 mA) และ VDSQ=7.114 V ≥ VGS − VP=4.747 V (margin=2.367 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=108.734 mA, VGS=-18.747 V | รากนี้ให้ VGS=-18.747 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 21.42857142857143}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE07 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE07 device=emosfet bias=fixed
+  Q: IDQ=4.000 mA, VGSQ=4.000 V, VDSQ=7.000 V
+  Nodes: VG=4.000 V, VS=0.000 V, VD=7.000 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  VGS = VG = 4.000 V
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.000 kΩ, VG=4.000 V, VT=2.000 V, K=1.000 mA/V²
+  message: Saturation OK: VDS >= VGS − VT
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=4.000 V, IDQ=4.000 mA) และ VDSQ=7.000 V ≥ VGS − VT=2.000 V (margin=5.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: None
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE08 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE08 device=emosfet bias=divider
+  Q: IDQ=2.000 mA, VGSQ=4.000 V, VDSQ=10.000 V
+  Nodes: VG=5.000 V, VS=1.000 V, VD=11.000 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  VG = VDD·R2/(R1+R2) = 5.000 V; VGS = VG − ID·RS; ID = (5.000 − VGS)/0.500
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.500 kΩ, R1=200.000 kΩ, R2=100.000 kΩ, VT=2.000 V, K=0.500 mA/V²
+  message: Saturation OK: VDS >= VGS − VT
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=4.000 V, IDQ=2.000 mA) และ VDSQ=10.000 V ≥ VGS − VT=2.000 V (margin=8.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=18.000 mA, VGS=-4.000 V | รากนี้ให้ VGS=-4.000 V ≤ VT=2.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 6.0}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE09 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE09 device=emosfet bias=feedback
+  Q: IDQ=4.000 mA, VGSQ=4.000 V, VDSQ=4.000 V
+  Nodes: VG=4.000 V, VS=0.000 V, VD=4.000 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  IG≈0 → VG ≈ VD = VDD − ID·RD; VGS = 12.000 − 2.000·ID; ID = (12.000 − VGS)/2.000
+  substitution: VDD=12.000 V, RD=2.000 kΩ, RS=0.000 kΩ, RG=100.000 kΩ (IG≈0), VT=2.000 V, K=1.000 mA/V²
+  message: Saturation OK: VDS >= VGS − VT
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=4.000 V, IDQ=4.000 mA) และ VDSQ=4.000 V ≥ VGS − VT=2.000 V (margin=2.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=6.250 mA, VGS=-0.500 V | รากนี้ให้ VGS=-0.500 V ≤ VT=2.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 6.0}, {'vds_v': 12.0, 'id_ma': 0.0}]
+
+=== ER-06: Sensitivity (เปลี่ยน Input → ผล/กราฟ/สถานะเปลี่ยนจริง ไม่มีแคช) ===
+--- EE02 · base RS=1.0 | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE02 device=jfet bias=self
+  Q: IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=9.000 V
+  Nodes: VG=0.000 V, VS=2.000 V, VD=11.000 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = −ID·RS; ID = (0.000 − VGS)/1.000
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=1.000 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-2.000 V, IDQ=2.000 mA) และ VDSQ=9.000 V ≥ VGS − VP=2.000 V (margin=7.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=8.000 mA, VGS=-8.000 V | รากนี้ให้ VGS=-8.000 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 5.0}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE02 · RS 1.0→1.5 kΩ | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE02 device=jfet bias=self
+  Q: IDQ=1.509 mA, VGSQ=-2.263 V, VDSQ=9.720 V
+  Nodes: VG=0.000 V, VS=2.263 V, VD=11.983 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = −ID·RS; ID = (0.000 − VGS)/1.500
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=1.500 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-2.263 V, IDQ=1.509 mA) และ VDSQ=9.720 V ≥ VGS − VP=1.737 V (margin=7.983 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=4.714 mA, VGS=-7.070 V | รากนี้ให้ VGS=-7.070 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 4.285714285714286}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE02 · VDD 15→6 V (WARNING) | HTTP 200 | status=WARNING | model_valid=False ---
+  case=EE02 device=jfet bias=self
+  Q: IDQ=2.000 mA, VGSQ=-2.000 V, VDSQ=0.000 V
+  Nodes: VG=0.000 V, VS=2.000 V, VD=2.000 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VGS = −ID·RS; ID = (0.000 − VGS)/1.000
+  substitution: VDD=6.000 V, RD=2.000 kΩ, RS=1.000 kΩ, IDSS=8.000 mA, VP=-4.000 V
+  message: Model not applicable: VDS < VGS − VP
+  explanation_th: แม้สมการอุปกรณ์กับ Bias Line จะตัดกันที่ IDQ=2.000 mA, VGSQ=-2.000 V แต่ VDSQ=0.000 V < VGS − VP=2.000 V (ขาด 2.000 V) อุปกรณ์จึงเข้าสู่โหมด Triode/Ohmic หรือแหล่งจ่ายไม่เพียงพอ สมการ Shockley แบบ Saturation ใช้ยืนยัน Q นี้ไม่ได้ ห้ามประกาศว่าเป็นจุดทำงานที่ใช้ได้จริง
+  rejected_root: ID=8.000 mA, VGS=-8.000 V | รากนี้ให้ VGS=-8.000 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 2.0}, {'vds_v': 6.0, 'id_ma': 0.0}]
+
+--- EE07 · base VG=4 V | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE07 device=emosfet bias=fixed
+  Q: IDQ=4.000 mA, VGSQ=4.000 V, VDSQ=7.000 V
+  Nodes: VG=4.000 V, VS=0.000 V, VD=7.000 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  VGS = VG = 4.000 V
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.000 kΩ, VG=4.000 V, VT=2.000 V, K=1.000 mA/V²
+  message: Saturation OK: VDS >= VGS − VT
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=4.000 V, IDQ=4.000 mA) และ VDSQ=7.000 V ≥ VGS − VT=2.000 V (margin=5.000 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: None
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE07 · VG 4→1 V (<VT → CUTOFF) | HTTP 200 | status=CUTOFF | model_valid=True ---
+  case=EE07 device=emosfet bias=fixed
+  Q: IDQ=0.000 mA, VGSQ=1.000 V, VDSQ=15.000 V
+  Nodes: VG=1.000 V, VS=0.000 V, VD=15.000 V
+  equation: ID = K(VGS − VT)² (Square-law, VGS > VT; VGS ≤ VT → Cutoff)  |  VGS = VG = 1.000 V
+  substitution: VDD=15.000 V, RD=2.000 kΩ, RS=0.000 kΩ, VG=1.000 V, VT=2.000 V, K=1.000 mA/V²
+  message: Cutoff: VGS ≤ VT → ID = 0
+  explanation_th: VGSQ=1.000 V ≤ VT=2.000 V ทำให้อุปกรณ์ปิด (Cutoff) กระแส IDQ=0.000 mA และไม่มีแรงดันตกบน RD/RS จึง VDSQ=VDD=15.000 V; ใช้สมการ Cutoff ไม่นำ Shockley หรือ Square-law มาแทน
+  rejected_root: None
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+--- EE03 · IDSS 8→10 mA | HTTP 200 | status=VALID | model_valid=True ---
+  case=EE03 device=jfet bias=divider
+  Q: IDQ=4.359 mA, VGSQ=-1.359 V, VDSQ=6.282 V
+  Nodes: VG=3.000 V, VS=4.359 V, VD=10.641 V
+  equation: ID = IDSS(1 − VGS/VP)² (Shockley)  |  VG = VDD·R2/(R1+R2) = 3.000 V; VGS = VG − ID·RS; ID = (3.000 − VGS)/1.000
+  substitution: VDD=15.000 V, RD=1.000 kΩ, RS=1.000 kΩ, R1=400.000 kΩ, R2=100.000 kΩ, IDSS=10.000 mA, VP=-4.000 V
+  message: Saturation OK: VDS >= VGS − VP
+  explanation_th: จุดตัดของ Device Transfer กับ Bias Line อยู่ที่ (VGSQ=-1.359 V, IDQ=4.359 mA) และ VDSQ=6.282 V ≥ VGS − VP=2.641 V (margin=3.641 V) จึงอยู่ในสภาวะ Saturation ที่แบบจำลองใช้ได้
+  rejected_root: ID=11.241 mA, VGS=-8.241 V | รากนี้ให้ VGS=-8.241 V ≤ VP=-4.000 V จึงอยู่นอกโดเมนนำกระแสของแบบจำลอง
+  curve points: transfer=121, bias_line=2, drain_load_line=2 (2 axes separated)
+  drain_load_line: [{'vds_v': 0.0, 'id_ma': 7.5}, {'vds_v': 15.0, 'id_ma': 0.0}]
+
+=== ER-02 / ER-03: Input Invalid → HTTP 400 ERROR (ไม่มี Q / ไม่มีกราฟ) ===
+--- JFET VG > 0 | HTTP 400 | status=ERROR | model_valid=None ---
+  message: JFET VGS > 0 is outside the N-channel Shockley model
+
+--- case ไม่ตรง device/bias | HTTP 400 | status=ERROR | model_valid=None ---
+  message: device ไม่ตรงกับเคส EE02
+
+--- คู่ device×bias ไม่รองรับ | HTTP 400 | status=ERROR | model_valid=None ---
+  message: คู่ device/bias นี้ไม่รองรับใน Lab 06
+
+--- Self-bias RS=0 | HTTP 400 | status=ERROR | model_valid=None ---
+  message: RS ต้องมากกว่า 0 สำหรับวงจร Self-Bias (kΩ)
+
+--- Feedback RS>0 | HTTP 400 | status=ERROR | model_valid=None ---
+  message: RS ต้องเป็น 0 สำหรับวงจร Fixed/Feedback (Source ลงกราวด์)
+
+--- VP=0 | HTTP 400 | status=ERROR | model_valid=None ---
+  message: VP must be a finite negative value in V

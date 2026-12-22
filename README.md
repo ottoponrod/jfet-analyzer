@@ -13,7 +13,46 @@
 - Branch หลัก: `main`
 - รันคำสั่งทั้งหมดจาก root ของ repo (`jfet-analyzer/`)
 
-## สมการที่ใช้
+## Lab 06 · FET Bias & Q-Point Analyzer (Web UI)
+
+ต่อยอดจาก Lab 05 เป็นเว็บสำหรับวิเคราะห์ DC Q-point ของ **JFET / d-MOSFET / e-MOSFET** ครบ 9 เคส `EE01–EE09`
+ใช้ **Python stdlib `http.server` + HTML/CSS/vanilla JS + SVG** (ไม่ติดตั้ง dependency เพิ่ม; สมการมีแหล่งความจริงเดียวใน `src/` ฝั่ง Python)
+
+### วิธีเปิดเว็บ
+
+```powershell
+python app.py
+```
+
+เปิด `http://127.0.0.1:8000` (เปลี่ยนพอร์ตได้ด้วย `python app.py --port 8080`, กด `Ctrl+C` เพื่อปิด)
+ลิงก์ตรงเคส/ปรับค่าได้ เช่น `http://127.0.0.1:8000/?case=EE03` หรือ `http://127.0.0.1:8000/?case=EE02&vdd_v=6`
+
+- เลือกเคส `EE01–EE09` / ตระกูลอุปกรณ์ / วิธีไบอัส → ระบบสลับเคสที่รองรับอัตโนมัติ
+- แก้ค่า Input แล้วกด **คำนวณ Q-Point** → แสดง `IDQ, VGSQ, VDSQ, VG, VS, VD`, สมการ, การแทนค่า, รากที่ปฏิเสธ, สถานะ `VALID / WARNING / CUTOFF / ERROR` พร้อมเหตุผลทางอิเล็กทรอนิกส์
+- กราฟแยก 2 ระบบพิกัด: `VGS–ID` (Transfer × Bias Line) และ `VDS–ID` (DC Drain Load Line) + Schematic ที่ต่อ G/D/S และ `RG/RD/RS/R1/R2` ตามวงจรจริง
+- หน่วยคงที่ `mA / kΩ / V` (`mA·kΩ = V`), `K` ใน `mA/V²`
+
+| เคส | อุปกรณ์ | ไบอัส | เคส | อุปกรณ์ | ไบอัส |
+|---|---|---|---|---|---|
+| EE01 | JFET | Fixed | EE06 | d-MOSFET | Voltage Divider |
+| EE02 | JFET | Self | EE07 | e-MOSFET | Fixed |
+| EE03 | JFET | Voltage Divider | EE08 | e-MOSFET | Voltage Divider |
+| EE04 | d-MOSFET | Fixed | EE09 | e-MOSFET | Drain-to-Gate Feedback |
+| EE05 | d-MOSFET | Self | | | |
+
+### หลักฐาน Lab 06
+
+- เอกสารตรวจสอบ ER-01..ER-06 (Coverage 9 เคส, สมการมือครบ 3 ตระกูล, Sensitivity, Warning/Cutoff พร้อมเหตุผล): [`docs/lab06_validation.md`](docs/lab06_validation.md)
+- บันทึกผล `/api/analyze` จริง: `outputs/lab06_api_evidence.txt`
+- ภาพหน้าเว็บจริง: `outputs/lab06_web_ui.png`, `outputs/lab06_ee03_divider.png`, `outputs/lab06_ee06_dmosfet_divider.png`, `outputs/lab06_ee08_emosfet_divider.png`, `outputs/lab06_warning_vdd6.png`, `outputs/lab06_cutoff_vg1.png` (สำเนาบน Desktop ชื่อ `JFET06_*` hash ตรงกัน)
+
+![Lab 06 Web UI](outputs/lab06_web_ui.png)
+
+API: `GET /api/cases`, `POST /api/analyze` (รับ JSON เช่น `{"case":"EE02","rs_kohm":1.5}`; input ผิด → HTTP 400 `{"status":"ERROR","message":...}`)
+
+---
+
+## สมการที่ใช้ (Lab 05 CLI)
 
 หน่วยที่ใช้ตลอดทั้งโปรแกรมคือ **mA / kΩ / V** โดย \( \text{mA} \cdot \text{kΩ} = \text{V} \)
 (ห้ามผสมหน่วย SI โดยไม่แปลงค่า)
@@ -122,21 +161,30 @@ overlay บนกราฟ, การจัดรูปแบบผลลัพ�
 
 ```text
 jfet-analyzer/
-├─ README.md                  ไฟล์นี้ (Step 8)
+├─ README.md                  ไฟล์นี้ (Lab 05 Step 8 + Lab 06 Web UI)
+├─ app.py                     จุดเริ่มต้น Web UI Lab 06 (`python app.py`)
 ├─ docs/
 │  ├─ ideas.md                ไอเดีย Before AI + AI Review ที่ผู้เขียนยอมรับ
 │  ├─ design.md               ข้อกำหนดการออกแบบ + Mermaid diagram
 │  ├─ design_diagram.mmd      ซอร์สของ diagram
 │  ├─ validation.md           ตารางตรวจผล J1–J6 เทียบสมการด้วยมือ (Step 7)
-│  └─ superpowers/plans/      แผนงาน Step 5 และ Step 6
+│  ├─ lab06_validation.md     หลักฐาน ER-01..ER-06 ของ Lab 06
+│  └─ superpowers/
+│     ├─ plans/               แผนงาน Step 5, Step 6 และ Lab 06
+│     └─ specs/               Design Lab 06
 ├─ src/
-│  ├─ cli.py                  รับ argument, เรียกทุกโมดูล, คืน exit code
+│  ├─ cli.py                  รับ argument, เรียกทุกโมดูล, คืน exit code (Lab 05)
 │  ├─ validation.py           ตรวจช่วง/หน่วยของ input
-│  ├─ jfet_model.py           สมการ Shockley และชุดข้อมูล transfer curve
-│  ├─ self_bias.py            แก้ self-bias ด้วย bisection + เส้น load line
-│  └─ report.py               พล็อต PNG และจัดรูปแบบผลลัพธ์
+│  ├─ jfet_model.py           สมการ Shockley และชุดข้อมูล transfer curve (Lab 05)
+│  ├─ self_bias.py            แก้ self-bias ด้วย bisection + เส้น load line (Lab 05)
+│  ├─ report.py               พล็อต PNG และจัดรูปแบบผลลัพธ์ (Lab 05)
+│  ├─ fet_model.py            โมเดล 3 ตระกูล JFET/d-MOSFET/e-MOSFET (Lab 06)
+│  ├─ cases.py                ตาราง preset EE01–EE09 (Lab 06)
+│  ├─ bias_solver.py          ตัวแก้ Q-point, Region, ข้อมูลกราฟ (Lab 06)
+│  └─ web_server.py           HTTP server + `/api/cases`, `/api/analyze` (Lab 06)
+├─ web/                       index.html, styles.css, app.js (Web UI Lab 06)
 ├─ tests/                     unittest (ไม่ใช้ mock สำหรับพฤติกรรมหลัก)
-└─ outputs/                   กราฟ PNG และบันทึกผลการรันจริง
+└─ outputs/                   กราฟ PNG, ภาพแคป Web UI และบันทึกผลการรันจริง
 ```
 
 ## หลักฐานผลลัพธ์ (อยู่ใน repo แล้ว)
@@ -157,11 +205,13 @@ jfet-analyzer/
 - ตารางตรวจผล J1–J6 (Input → Expected → Observed → PASS/FAIL) พร้อมวิธีคำนวณ Shockley
   และ Self-Bias ด้วยมือและเหตุผลการเลือกรากฟิสิกส์: `docs/validation.md`
 
-## ขอบเขตที่งานนี้ไม่ทำ
+## ขอบเขตที่ไม่ทำ
 
-ไม่มี web UI, ngspice/SPICE, scipy, fixed-bias, MOSFET หรือ P-channel —
-ใช้ bisection บน \(V_{GS}\) โดยเรียก `transfer_current()` ร่วมกันเท่านั้น
-เพื่อให้สมการมีที่มาเดียวและตรวจรากใน \(V_P \le V_{GS} \le 0\) ได้ชัดเจน
+- CLI Lab 05: ไม่มี web UI, ngspice/SPICE, scipy, fixed-bias, MOSFET หรือ P-channel —
+  ใช้ bisection บน \(V_{GS}\) โดยเรียก `transfer_current()` ร่วมกันเท่านั้น
+  เพื่อให้สมการมีที่มาเดียวและตรวจรากใน \(V_P \le V_{GS} \le 0\) ได้ชัดเจน
+- Web UI Lab 06: ไม่ใช้ Framework ภายนอก, ไม่มี AC small-signal, P-channel, channel-length modulation,
+  body effect หรือ temperature model; คงพฤติกรรมและ exit code ของ CLI Lab 05 เดิมไว้ครบ
 
 ## หมายเหตุบน Windows
 
