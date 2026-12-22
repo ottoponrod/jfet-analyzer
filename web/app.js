@@ -78,13 +78,13 @@ function renderForm() {
   $("circuit-note").textContent = note;
 }
 
-function selectCase(caseId, shouldAnalyze = true) {
+function selectCase(caseId, shouldAnalyze = true, overrides = {}) {
   const preset = state.byId[caseId];
   if (!preset) return;
   state.caseId = caseId;
   state.device = preset.device;
   state.bias = preset.bias;
-  state.values = Object.assign({}, preset.params);
+  state.values = Object.assign({}, preset.params, overrides);
   $("case-select").value = caseId;
   $("device-select").value = preset.device;
   syncBiasOptions(preset.device);
@@ -402,7 +402,14 @@ async function init() {
     $("params-form").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); analyze(); }
     });
-    selectCase(state.cases[0].case);
+    const query = new URLSearchParams(window.location.search);
+    const overrides = {};
+    for (const key of PARAM_ORDER) {
+      if (query.has(key)) overrides[key] = query.get(key);
+    }
+    const wanted = query.get("case");
+    const initial = wanted && state.byId[wanted] ? wanted : state.cases[0].case;
+    selectCase(initial, true, overrides);
   } catch (err) {
     renderError(`โหลดตารางเคสไม่สำเร็จ: ${err.message}`);
   }
