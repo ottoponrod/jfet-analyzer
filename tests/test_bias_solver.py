@@ -92,6 +92,17 @@ class TestBiasSolver(unittest.TestCase):
         self.assertAlmostEqual(-q["vgsq_v"] / 1.0, q["idq_ma"], places=3)
         self.assertAlmostEqual((15.0 - q["vdsq_v"]) / 3.0, q["idq_ma"], places=3)
 
+    def test_device_bias_without_case(self):
+        r = solve_qpoint({
+            "device": "jfet", "bias": "self", "vdd_v": 15, "rd_kohm": 2, "rs_kohm": 1,
+            "idss_ma": 8, "vp_v": -4,
+        })
+        self.assertEqual(r["case"], "EE02")
+        self.assertEqual(r["status"], "VALID")
+        self.assertAlmostEqual(r["q"]["idq_ma"], 2.0, places=3)
+        self.assertAlmostEqual(r["q"]["vgsq_v"], -2.0, places=3)
+        self.assertAlmostEqual(r["q"]["vdsq_v"], 9.0, places=3)
+
     def test_invalid_inputs(self):
         with self.assertRaisesRegex(ValidationError, "VGS > 0"):
             solve_qpoint({"case": "EE01", "vg_v": 0.5})

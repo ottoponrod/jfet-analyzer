@@ -191,7 +191,8 @@ function drawChart(container, opts) {
   const sy = (y) => pad.t + ph - (y - opts.yMin) / (opts.yMax - opts.yMin) * ph;
   const fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
 
-  let body = `<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="#fbfdfe" stroke="#d6e2e9"/>`;
+  let body = `<defs><clipPath id="${opts.clipId}"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+  body += `<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="#fbfdfe" stroke="#d6e2e9"/>`;
   for (let i = 0; i <= 5; i++) {
     const xv = opts.xMin + (opts.xMax - opts.xMin) * i / 5;
     const yv = opts.yMin + (opts.yMax - opts.yMin) * i / 5;
@@ -209,10 +210,12 @@ function drawChart(container, opts) {
   body += `<text x="${pad.l + pw / 2}" y="${H - 10}" text-anchor="middle" font-size="12" font-weight="600" fill="#162b36">${esc(opts.xLabel)}</text>`;
   body += `<text x="16" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + ph / 2})" font-size="12" font-weight="600" fill="#162b36">${esc(opts.yLabel)}</text>`;
 
+  let seriesBody = "";
   for (const s of opts.series) {
     const pts = s.points.map((p) => `${sx(p.x).toFixed(2)},${sy(p.y).toFixed(2)}`).join(" ");
-    body += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.4}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`;
+    seriesBody += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.4}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`;
   }
+  body += `<g clip-path="url(#${opts.clipId})">${seriesBody}</g>`;
 
   const qx = sx(opts.q.x), qy = sy(opts.q.y);
   body += `<line x1="${qx}" y1="${pad.t + ph}" x2="${qx}" y2="${qy}" stroke="#d93845" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>`;
@@ -231,12 +234,21 @@ function drawTransfer(result) {
   const q = result.q;
   const curve = result.transfer_curve.map((p) => ({ x: p.vgs_v, y: p.id_ma }));
   const bias = result.bias_line.map((p) => ({ x: p.vgs_v, y: p.id_ma }));
-  const yTop = Math.max(q.idq_ma * 1.35, ...bias.map((p) => p.y), 1.0) * 1.08;
+  const nearQ = [...curve, ...bias]
+    .filter((p) => Math.abs(p.x - q.vgsq_v) <= 1.0)
+    .map((p) => p.y);
+  // โฟกัสรอบจุด Q: ไม่ปล่อยให้เส้นที่ยาวเกินช่วง (เช่น bias line ตั้งตรง) ดันแกนจน Q เล็กมาก
+  const yTop = Math.max(
+    q.idq_ma * 1.35,
+    Math.min(Math.max(...nearQ, 1.0), Math.max(q.idq_ma * 1.6, 1.0)),
+    1.0,
+  ) * 1.08;
   const visible = [...curve, ...bias].filter((p) => p.y <= yTop && p.x >= -50 && p.x <= 50);
   const xs = visible.map((p) => p.x).concat(q.vgsq_v);
   const xMin = Math.min(...xs) - 0.25;
   const xMax = Math.max(...xs) + 0.25;
   drawChart($("chart-transfer"), {
+    clipId: "clip-transfer",
     xMin, xMax, yMin: 0, yMax: yTop,
     xLabel: "VGS (V)", yLabel: "ID (mA)",
     caption: "Transfer (Shockley / Square-law) × Bias Line",
@@ -254,6 +266,7 @@ function drawDrain(result) {
   const xMax = Math.max(...load.map((p) => p.x), q.vdsq_v, 1.0);
   const yMax = Math.max(...load.map((p) => p.y), q.idq_ma, 1.0) * 1.12;
   drawChart($("chart-drain"), {
+    clipId: "clip-drain",
     xMin: 0, xMax, yMin: 0, yMax,
     xLabel: "VDS (V)", yLabel: "ID (mA)",
     caption: "DC Drain Load Line เท่านั้น (ไม่มีเส้น Transfer บนแกนนี้)",
@@ -297,26 +310,36 @@ function drawSchematic(result) {
   s += `<circle cx="270" cy="135" r="3.5" fill="#162b36"/>`;
   s += tag(282, 137, `D · VD=${f3(q.vd_v)} V`);
 
-  // FET channel + gate (G / D / S)
+  // FET symbol, N-channel, Drain ด้านบน / Source ด้านล่าง (G / D / S)
+  const gateX = device === "jfet" ? 261 : 258;
   if (device === "emosfet") {
-    s += `<line x1="270" y1="155" x2="270" y2="168" stroke="#162b36" stroke-width="4"/>`;
-    s += `<line x1="270" y1="177" x2="270" y2="190" stroke="#162b36" stroke-width="4"/>`;
-    s += `<line x1="270" y1="199" x2="270" y2="215" stroke="#162b36" stroke-width="4"/>`;
-    s += `<line x1="256" y1="168" x2="256" y2="202" stroke="#162b36" stroke-width="3"/>`;
-    s += wire(215, 185, 256, 185);
-    s += tag(300, 185, "e-MOSFET · channel ประ", "#0e7c86");
+    // Enhancement mode: ช่องขาดเป็น 3 ตอน (normally off) + gate ฉนวน
+    for (const [y1, y2] of [[155, 172], [178, 192], [198, 215]]) {
+      s += `<line x1="270" y1="${y1}" x2="270" y2="${y2}" stroke="#162b36" stroke-width="5" stroke-linecap="round"/>`;
+    }
+    s += `<line x1="${gateX}" y1="166" x2="${gateX}" y2="204" stroke="#162b36" stroke-width="3" stroke-linecap="round"/>`;
+    s += wire(215, 185, gateX, 185);
+    s += tag(296, 177, "e-MOSFET · N-channel", "#0e7c86");
+    s += tag(296, 191, "gate ฉนวน · enhancement", "#5b7280");
   } else if (device === "dmosfet") {
-    s += `<line x1="270" y1="155" x2="270" y2="215" stroke="#162b36" stroke-width="4"/>`;
-    s += `<line x1="256" y1="168" x2="256" y2="202" stroke="#162b36" stroke-width="3"/>`;
-    s += wire(215, 185, 256, 185);
-    s += tag(300, 185, "d-MOSFET · channel ทึบ", "#0e7c86");
+    // Depletion mode: ช่องต่อเนื่อง (normally on) + gate ฉนวน
+    s += `<line x1="270" y1="155" x2="270" y2="215" stroke="#162b36" stroke-width="5" stroke-linecap="round"/>`;
+    s += `<line x1="${gateX}" y1="166" x2="${gateX}" y2="204" stroke="#162b36" stroke-width="3" stroke-linecap="round"/>`;
+    s += wire(215, 185, gateX, 185);
+    s += tag(296, 177, "d-MOSFET · N-channel", "#0e7c86");
+    s += tag(296, 191, "gate ฉนวน · depletion", "#5b7280");
   } else {
-    s += `<line x1="270" y1="155" x2="270" y2="215" stroke="#162b36" stroke-width="4"/>`;
-    s += wire(215, 185, 250, 185);
-    s += `<polygon points="250,185 241,180 241,190" fill="#162b36"/>`;
-    s += tag(300, 185, "JFET · gate arrow เข้า channel", "#0e7c86");
+    // JFET: p-n junction gate (ลูกศรชี้เข้า channel สำหรับ N-channel)
+    s += `<line x1="270" y1="155" x2="270" y2="215" stroke="#162b36" stroke-width="5" stroke-linecap="round"/>`;
+    s += `<line x1="${gateX}" y1="172" x2="${gateX}" y2="198" stroke="#162b36" stroke-width="3" stroke-linecap="round"/>`;
+    s += wire(215, 185, gateX, 185);
+    s += `<polygon points="${gateX},185 ${gateX - 10},180 ${gateX - 10},190" fill="#162b36"/>`;
+    s += tag(296, 177, "JFET · N-channel", "#0e7c86");
+    s += tag(296, 191, "gate junction", "#5b7280");
   }
-  s += tag(198, 174, "G", "#0d4f5c");
+  s += `<circle cx="270" cy="155" r="2.5" fill="#162b36"/>`;
+  s += `<circle cx="270" cy="215" r="2.5" fill="#162b36"/>`;
+  s += tag(232, 177, "G", "#0d4f5c");
   s += tag(282, 240, `S · VS=${f3(q.vs_v)} V`);
   s += tag(300, 213, `ID=${f3(q.idq_ma)} mA`);
   s += tag(300, 227, `VDS=${f3(q.vdsq_v)} V`);
@@ -345,11 +368,11 @@ function drawSchematic(result) {
     s += tag(24, 235, "Gate → GND", "#8a4a15");
     s += tag(24, 250, "VGS = −ID·RS", "#8a4a15");
   } else if (bias === "divider") {
-    s += resistorV(90, 52, 112, `R1 = ${f3(v.r1_kohm)} kΩ`, 24, 84);
+    s += resistorV(90, 52, 112, `R1 = ${f3(v.r1_kohm)} kΩ`, 104, 84);
     s += wire(90, 112, 90, 185);
     s += `<circle cx="90" cy="185" r="3.5" fill="#162b36"/>`;
     s += wire(90, 185, 215, 185);
-    s += resistorV(90, 185, 295, `R2 = ${f3(v.r2_kohm)} kΩ`, 24, 245);
+    s += resistorV(90, 185, 295, `R2 = ${f3(v.r2_kohm)} kΩ`, 104, 245);
     s += wire(90, 295, 90, 315);
     s += ground(90, 315);
     s += tag(108, 172, `VG = VDD·R2/(R1+R2) = ${f3(q.vg_v)} V`, "#8a4a15");

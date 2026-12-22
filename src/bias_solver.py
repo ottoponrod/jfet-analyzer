@@ -62,15 +62,16 @@ def validate_request(request: dict) -> dict:
             case_id = case_id_for(device, bias)
         except ValidationError:
             raise ValidationError("คู่ device/bias นี้ไม่รองรับใน Lab 06") from None
-        merged = dict(get_case(case_id)["params"])
+        preset = get_case(case_id)
+        merged = dict(preset["params"])
 
     for key in PARAM_KEYS:
         if key in request and request[key] is not None:
             merged[key] = request[key]
     normalized = {key: _finite(merged.get(key, 0.0), key) for key in PARAM_KEYS}
 
-    device = preset["device"] if case_id is not None else request["device"]
-    bias = preset["bias"] if case_id is not None else request["bias"]
+    device = preset["device"]
+    bias = preset["bias"]
     if (device, bias) not in {(entry["device"], entry["bias"]) for entry in CASES.values()}:
         raise ValidationError("คู่ device/bias นี้ไม่รองรับใน Lab 06")
 
@@ -89,6 +90,8 @@ def validate_request(request: dict) -> dict:
         raise ValidationError("R1 และ R2 ต้องมากกว่า 0 สำหรับวงจร Voltage Divider (kΩ)")
     if bias == "feedback" and normalized["rg_kohm"] <= 0:
         raise ValidationError("RG ต้องมากกว่า 0 สำหรับวงจร Drain-to-Gate Feedback (kΩ)")
+    if device == "jfet" and bias == "fixed" and normalized["vg_v"] > 0:
+        raise ValidationError("JFET VGS > 0 is outside the N-channel Shockley model")
 
     if device == "emosfet":
         validate_device_params(

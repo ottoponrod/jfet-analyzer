@@ -79,6 +79,18 @@ class TestWebApi(unittest.TestCase):
                 self.assertTrue(payload["message"])
                 self.assertNotIn("q", payload)
 
+    def test_analyze_device_bias_without_case(self):
+        status, data = self.request("POST", "/api/analyze", {
+            "device": "jfet", "bias": "self", "vdd_v": 15, "rd_kohm": 2,
+            "rs_kohm": 1.5, "idss_ma": 8, "vp_v": -4,
+        })
+        self.assertEqual(status, 200)
+        r = json.loads(data)
+        self.assertEqual(r["status"], "VALID")
+        self.assertEqual(r["case"], "EE02")
+        self.assertAlmostEqual(r["q"]["idq_ma"], 1.509, places=2)
+        self.assertAlmostEqual(r["q"]["vdsq_v"], 9.720, places=2)
+
     def test_invalid_json_400_and_not_found(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.request("POST", "/api/analyze", body="{bad", headers={"Content-Type": "application/json"})

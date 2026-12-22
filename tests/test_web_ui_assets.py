@@ -56,7 +56,7 @@ class TestWebUiAssets(unittest.TestCase):
         for token in [
             "drawTransfer", "drawDrain", "drawSchematic",
             "transfer_curve", "bias_line", "drain_load_line",
-            "/api/cases", "explanation_th", "WARNING", "CUTOFF", "URLSearchParams",
+            "/api/cases", "explanation_th", "WARNING", "CUTOFF", "URLSearchParams", "clipPath",
         ]:
             with self.subTest(token=token):
                 self.assertIn(token, js)
